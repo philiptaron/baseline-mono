@@ -8,79 +8,64 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    name: build (${{ matrix.package }})
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        # Each is a build of Iosevka that doesn't depend on the other
-        package: [baseline-mono, baseline-mono-text]
-    env:
-      PACKAGE: ${{ matrix.package }}
+    permissions:
+      # For drafting the release
+      contents: write
     steps:
       - uses: actions/checkout@v7
-      - uses: cachix/install-nix-action@v31
-      - name: Build
-        run: |
-          nix build --print-build-logs ".#$PACKAGE"
-          nix build --print-build-logs --out-link result-web ".#$PACKAGE-web"
-      - name: Zip the fonts
-        run: |
-          set -euo pipefail
-          version=$(nix eval --raw ".#$PACKAGE.version")
-          ttf=(result/share/fonts/truetype/*.ttf)
-          woff2=(result-web/share/fonts/woff2/*.woff2)
-          test "${#ttf[@]}" -eq 4
-          test "${#woff2[@]}" -eq 4
-          sha256sum "${ttf[@]}" "${woff2[@]}"
-          zip -jX "$PACKAGE-$version.zip" "${ttf[@]}" "result/share/licenses/$PACKAGE/LICENSE.md"
-          zip -jX "$PACKAGE-web-$version.zip" "${woff2[@]}" "result-web/share/fonts/woff2/$PACKAGE.css" \
-            "result-web/share/licenses/$PACKAGE-web/LICENSE.md"
-      - uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.package }}
-          path: ${{ matrix.package }}-*.zip
-          if-no-files-found: error
-
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
+          persist-credentials: false
       - uses: cachix/install-nix-action@v31
       - name: Evaluate for every system
         run: nix flake check --no-build --all-systems
       - name: Formatting
         run: nix fmt -- --ci
-
-  # To release, push a tag: `v` and the `version` in package.nix. This drafts a release with the fonts
-  # attached. Write its notes, then publish it: after that, neither the tag nor the files can change.
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, lint]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      GH_REPO: ${{ github.repository }}
-      GH_TOKEN: ${{ github.token }}
-      TAG: ${{ github.ref_name }}
-    steps:
-      - uses: actions/download-artifact@v8
+      - name: Build
+        run: |
+          for package in baseline-mono baseline-mono-text; do
+            nix build --max-jobs 1 --print-build-logs --out-link "$package" ".#$package"
+            nix build --max-jobs 1 --print-build-logs --out-link "$package-web" ".#$package-web"
+          done
+      - name: Zip the fonts
+        run: |
+          set -euo pipefail
+          version=$(nix eval --raw .#baseline-mono.version)
+          mkdir zips
+          for package in baseline-mono baseline-mono-text; do
+            ttf=("$package"/share/fonts/truetype/*.ttf)
+            woff2=("$package-web"/share/fonts/woff2/*.woff2)
+            test "${#ttf[@]}" -eq 4
+            test "${#woff2[@]}" -eq 4
+            sha256sum "${ttf[@]}" "${woff2[@]}"
+            zip -jX "zips/$package-$version.zip" "${ttf[@]}" "$package/share/licenses/$package/LICENSE.md"
+            zip -jX "zips/$package-web-$version.zip" "${woff2[@]}" \
+              "$package-web/share/fonts/woff2/$package.css" \
+              "$package-web/share/licenses/$package-web/LICENSE.md"
+          done
+      - uses: actions/upload-artifact@v7
         with:
-          merge-multiple: true
+          name: fonts
+          path: zips/*.zip
+          if-no-files-found: error
+      # To release, push a tag: `v` and the `version` in package.nix. This drafts a release with the
+      # fonts attached. Write its notes, then publish it: after that, neither the tag nor the files can
+      # change.
       - name: Draft the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
         run: |
           # The zips have the version in package.nix, so this fails if the tag is for another
           version=${TAG#v}
           gh release create "$TAG" --draft --verify-tag --title "Baseline Mono $version" --notes "" \
-            "baseline-mono-$version.zip" "baseline-mono-web-$version.zip" \
-            "baseline-mono-text-$version.zip" "baseline-mono-text-web-$version.zip"
+            "zips/baseline-mono-$version.zip" "zips/baseline-mono-web-$version.zip" \
+            "zips/baseline-mono-text-$version.zip" "zips/baseline-mono-text-web-$version.zip"
