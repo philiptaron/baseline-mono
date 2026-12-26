@@ -4,8 +4,8 @@
 # The variants and most of the metrics started as Ioskeley Mono's
 # (https://github.com/ahatem/IoskeleyMono, OFL-1.1), made narrower, with a line height of 1.2 em.
 #
-# The patches make the vulgar fractions as tall as the line and add the @, a small letter in a square
-# frame, and the w and W, with open counters.
+# The patches make the vulgar fractions as tall as the line, and add the @, a small letter in a square
+# frame, the w and W, with open counters, and the joined www.
 { iosevka, nodejs }:
 
 (iosevka.override {
@@ -153,6 +153,11 @@
       zero = "dotted";
     };
 
+    ligations = {
+      inherits = "default-calt";
+      enables = [ "www" ];
+    };
+
     metricOverride = {
       accentClearance = 76;
       accentHeight = 162;
@@ -182,6 +187,7 @@
       ./0001-Make-the-vulgar-fractions-as-tall-as-the-line.patch
       ./0002-Add-an-that-is-a-small-letter-in-a-square-frame.patch
       ./0003-Add-a-w-and-a-W-with-open-counters.patch
+      ./0004-Join-the-letters-of-www-into-one-zigzag.patch
     ];
 
     # The same dependencies as nixpkgs' build, which would otherwise be fetched again under this

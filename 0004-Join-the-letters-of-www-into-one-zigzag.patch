@@ -1,0 +1,132 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 10:12:52 -0800
+Subject: [PATCH] Join the letters of www into one zigzag
+
+Three w's in a row are six short slopes with a gap after every fourth stroke, which in a narrow font
+is easily taken for noise. Add a ligation group, `www`, that joins exactly three of them: the strokes
+on either side of a cell's edge meet in a peak there, and all the peaks between the ends are the same
+distance apart. Each letter keeps its own cell.
+
+The joined letters are drawn like the w with open counters, so the group is best used with that
+variant. No predefined ligation set enables it.
+---
+ packages/font-glyphs/src/letter/latin/w.ptl | 46 +++++++++++++--------
+ packages/font-otl/src/gsub-ligation.ptl     | 18 ++++++++
+ params/ligation-set.toml                    |  4 ++
+ 3 files changed, 50 insertions(+), 18 deletions(-)
+
+diff --git a/packages/font-glyphs/src/letter/latin/w.ptl b/packages/font-glyphs/src/letter/latin/w.ptl
+index a21b7bf596336f..f404b3bb64703c 100644
+--- a/packages/font-glyphs/src/letter/latin/w.ptl
++++ b/packages/font-glyphs/src/letter/latin/w.ptl
+@@ -250,33 +250,36 @@ glyph-block Letter-Latin-W : begin
+ 	# A flat-topped w whose counters stay open: it is wider than the straight one, and its strokes overlap
+ 	# only a little where they meet, so the notches between them run deep. In the capital, whose strokes
+ 	# are steeper, the feet are further apart.
+-	define [WOpenShape df top] : glyph-proc
++	#
++	# A side that joins the next letter rises to a peak on the edge of the cell, half of it in each.
++	define [WOpenShape df top bodyType slabType midHClass fJoinLeft fJoinRight] : glyph-proc
+ 		local dim : WDim df top FORM-STRAIGHT SERIFS-NONE MIDH-TOP
+ 		local swOuter : HSwToV dim.strokeOuterCr
+ 		local swFine  : HSwToV dim.fineOuterCr
+ 
+ 		local fCapital : top > XH
+-		local xFoot : df.width * [if fCapital 0.27 0.285]
+ 		local halfFoot : swFine - [Math.min (df.width * [if fCapital 0.019 0.023]) (0.25 * swFine)]
+ 		local halfPeak : swFine - [Math.min (df.width * 0.0325) (0.33 * swFine)]
+ 
+-		# Both strokes of one half, given by their left and right edges at the bottom and at the top
+-		local xOuter : df.leftSB + O * 2 - 0.025 * df.width
+-		local strokes : list
+-			list (xFoot - halfFoot) (xFoot - halfFoot + swFine) xOuter (xOuter + swOuter)
+-			list (xFoot + halfFoot - swFine) (xFoot + halfFoot) (df.middle - halfPeak) (df.middle - halfPeak + swFine)
++		# Both strokes of the left half, given by their left and right edges at the bottom and at the top
++		define [HalfStrokes fJoin] : begin
++			local xFoot : df.width * [if fJoin 0.25 : if fCapital 0.27 0.285]
++			local xOuter : if fJoin (halfPeak - swFine) (df.leftSB + O * 2 - 0.025 * df.width)
++			local swTop : if fJoin swFine swOuter
++			return : list
++				list (xFoot - halfFoot) (xFoot - halfFoot + swFine) xOuter (xOuter + swTop)
++				list (xFoot + halfFoot - swFine) (xFoot + halfFoot) (df.middle - halfPeak) (df.middle - halfPeak + swFine)
+ 
+-		foreach { botL botR topL topR } [items-of strokes] : begin
+-			include : spiro-outline
+-				corner botL 0
+-				corner topL top
+-				corner topR top
+-				corner botR 0
+-			include : spiro-outline
+-				corner (df.width - botR) 0
+-				corner (df.width - topR) top
+-				corner (df.width - topL) top
+-				corner (df.width - botL) 0
++		foreach { botL botR topL topR } [items-of : HalfStrokes fJoinLeft] : include : spiro-outline
++			corner botL 0
++			corner topL top
++			corner topR top
++			corner botR 0
++		foreach { botL botR topL topR } [items-of : HalfStrokes fJoinRight] : include : spiro-outline
++			corner (df.width - botR) 0
++			corner (df.width - topR) top
++			corner (df.width - topL) top
++			corner (df.width - botL) 0
+ 
+ 	define [WHookRightShape df top bodyType slabType midHClass] : glyph-proc
+ 		include : WShapeImpl df top bodyType slabType midHClass
+@@ -506,6 +509,13 @@ glyph-block Letter-Latin-W : begin
+ 			include : HOverlayBar [mix df.leftSB 0 0.7] [mix df.rightSB df.width 0.7] [mix 0 CAP 0.60]
+ 			include : HOverlayBar [mix df.leftSB 0 0.7] [mix df.rightSB df.width 0.7] [mix 0 CAP 0.35]
+ 
++	# The three letters of a joined www, which go with the open w
++	foreach { suffix fJoinLeft fJoinRight } [items-of {{'wwwLeft' false true} {'wwwMiddle' true true} {'wwwRight' true false}}] : do
++		create-glyph "w/\(suffix)" : glyph-proc
++			local df : include : DivFrame para.advanceScaleM 3
++			include : df.markSet.e
++			include : WOpenShape df XH FORM-STRAIGHT SERIFS-NONE MIDH-TOP fJoinLeft fJoinRight
++
+ 	# VY
+ 	foreach { suffix { straightBar bottomShape slabKind } } [Object.entries NonCursiveYConfig] : do
+ 		create-glyph "VY.\(suffix)" : glyph-proc
+diff --git a/packages/font-otl/src/gsub-ligation.ptl b/packages/font-otl/src/gsub-ligation.ptl
+index bb5d99b55d9a0e..c6b4d1a201ad10 100644
+--- a/packages/font-otl/src/gsub-ligation.ptl
++++ b/packages/font-otl/src/gsub-ligation.ptl
+@@ -1141,3 +1141,21 @@ define [buildLigationsImpl gsub para $LigGroup$] : begin
+ 				{'asterisk'} ~> {'asterisk/sMid'}
+ 				{'space'} ~> look-around
+ 				{'markdownCheckBox/leftHalfBorder'} ~> look-around
++
++	LigGroup "www" : if [hasLG 'www'] : begin
++		# Join exactly three. The first two rules step over longer runs, replacing each w by itself, since a
++		# rule that replaces nothing doesn't make it into the font.
++		define w {'w'}
++		CreateLigationLookup : list
++			chain-rule
++				w ~> look-around
++				w ~> ident
++			chain-rule
++				w ~> ident
++				w ~> ident
++				w ~> ident
++				w ~> ident
++			chain-rule
++				w ~> {'w/wwwLeft'}
++				w ~> {'w/wwwMiddle'}
++				w ~> {'w/wwwRight'}
+diff --git a/params/ligation-set.toml b/params/ligation-set.toml
+index a0b1275874e987..9a0398f69054e7 100644
+--- a/params/ligation-set.toml
++++ b/params/ligation-set.toml
+@@ -312,6 +312,10 @@ desc = 'Enable ligation for `{|` and `|}`'
+ samples = ["[|", "|]"]
+ desc = 'Enable ligation for `[|` and `|]`'
+ 
++[simple.www]
++samples = ["www"]
++desc = 'Join the three letters of `www` into one zigzag'
++
+ [simple.markdown-checkboxes]
+ samples = ["- [ ]", "- [x]", "- [X]"]
+ desc = 'Enable ligation for Markdown checkboxes like `- [ ]` and `- [x]`'
