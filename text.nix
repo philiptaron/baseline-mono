@@ -3,10 +3,11 @@
 # rounds down to a pixel shorter than theirs.
 { baseline-mono }:
 
-baseline-mono.override (merged: {
-  symbols = false;
+baseline-mono.overrideAttrs (prev: {
+  pname = "baseline-mono-text";
+  symbols = [ ];
 
-  cut = merged.cut.override (old: {
+  src = prev.src.override (old: {
     set = "BaselineText";
 
     privateBuildPlan = old.privateBuildPlan // {
@@ -25,4 +26,8 @@ baseline-mono.override (merged: {
       };
     };
   });
+
+  meta = prev.meta // {
+    description = "Monospace font for web pages and editors, cut from Iosevka";
+  };
 })
