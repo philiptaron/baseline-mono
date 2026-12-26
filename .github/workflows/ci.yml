@@ -30,15 +30,21 @@ jobs:
       - uses: actions/checkout@v7
       - uses: cachix/install-nix-action@v31
       - name: Build
-        run: nix build --print-build-logs ".#$PACKAGE"
+        run: |
+          nix build --print-build-logs ".#$PACKAGE"
+          nix build --print-build-logs --out-link result-web ".#$PACKAGE-web"
       - name: Zip the fonts
         run: |
           set -euo pipefail
-          fonts=(result/share/fonts/truetype/*.ttf)
-          test "${#fonts[@]}" -eq 4
           version=$(nix eval --raw ".#$PACKAGE.version")
-          zip -jX "$PACKAGE-$version.zip" "${fonts[@]}" "result/share/licenses/$PACKAGE/LICENSE.md"
-          sha256sum "${fonts[@]}"
+          ttf=(result/share/fonts/truetype/*.ttf)
+          woff2=(result-web/share/fonts/woff2/*.woff2)
+          test "${#ttf[@]}" -eq 4
+          test "${#woff2[@]}" -eq 4
+          sha256sum "${ttf[@]}" "${woff2[@]}"
+          zip -jX "$PACKAGE-$version.zip" "${ttf[@]}" "result/share/licenses/$PACKAGE/LICENSE.md"
+          zip -jX "$PACKAGE-web-$version.zip" "${woff2[@]}" "result-web/share/fonts/woff2/$PACKAGE.css" \
+            "result-web/share/licenses/$PACKAGE-web/LICENSE.md"
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.package }}
@@ -76,4 +82,5 @@ jobs:
           # The zips have the version in package.nix, so this fails if the tag is for another
           version=${TAG#v}
           gh release create "$TAG" --draft --verify-tag --title "Baseline Mono $version" --notes "" \
-            "baseline-mono-$version.zip" "baseline-mono-text-$version.zip"
+            "baseline-mono-$version.zip" "baseline-mono-web-$version.zip" \
+            "baseline-mono-text-$version.zip" "baseline-mono-text-web-$version.zip"
