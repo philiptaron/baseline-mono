@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build (${{ matrix.package }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each is a build of Iosevka that doesn't depend on the other
+        package: [baseline-mono, baseline-mono-text]
+    env:
+      PACKAGE: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v31
+      - name: Build
+        run: nix build --print-build-logs ".#$PACKAGE"
+      - name: Zip the fonts
+        run: |
+          set -euo pipefail
+          fonts=(result/share/fonts/truetype/*.ttf)
+          test "${#fonts[@]}" -eq 4
+          version=$(nix eval --raw ".#$PACKAGE.version")
+          zip -jX "$PACKAGE-$version.zip" "${fonts[@]}" "result/share/licenses/$PACKAGE/LICENSE.md"
+          sha256sum "${fonts[@]}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.package }}
+          path: ${{ matrix.package }}-*.zip
+          if-no-files-found: error
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v31
+      - name: Evaluate for every system
+        run: nix flake check --no-build --all-systems
+      - name: Formatting
+        run: nix fmt -- --ci
