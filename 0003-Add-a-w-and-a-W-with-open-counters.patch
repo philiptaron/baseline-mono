@@ -1,0 +1,104 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 10:12:39 -0800
+Subject: [PATCH] Add a w and a W with open counters
+
+In a narrow terminal font, the straight w and W with a flat top look squeezed, since they are hardly
+wider than the v, and clogged, since their strokes overlap in the bottom and top quarters of the
+letter. In bold it is nearly a third.
+
+Add a variant of each that takes more of the cell and overlaps its strokes less where they meet,
+which makes the notches deeper. The capital's feet are further apart than the lowercase's, rather
+than being the same letter stretched upward.
+---
+ packages/font-glyphs/src/letter/latin/w.ptl | 33 +++++++++++++++++++++
+ params/variants.toml                        | 18 +++++++++++
+ 2 files changed, 51 insertions(+)
+
+diff --git a/packages/font-glyphs/src/letter/latin/w.ptl b/packages/font-glyphs/src/letter/latin/w.ptl
+index 5c5f30c698bee0..a21b7bf596336f 100644
+--- a/packages/font-glyphs/src/letter/latin/w.ptl
++++ b/packages/font-glyphs/src/letter/latin/w.ptl
+@@ -247,6 +247,37 @@ glyph-block Letter-Latin-W : begin
+ 
+ 		include : WSerifs df top bodyType slabType dim
+ 
++	# A flat-topped w whose counters stay open: it is wider than the straight one, and its strokes overlap
++	# only a little where they meet, so the notches between them run deep. In the capital, whose strokes
++	# are steeper, the feet are further apart.
++	define [WOpenShape df top] : glyph-proc
++		local dim : WDim df top FORM-STRAIGHT SERIFS-NONE MIDH-TOP
++		local swOuter : HSwToV dim.strokeOuterCr
++		local swFine  : HSwToV dim.fineOuterCr
++
++		local fCapital : top > XH
++		local xFoot : df.width * [if fCapital 0.27 0.285]
++		local halfFoot : swFine - [Math.min (df.width * [if fCapital 0.019 0.023]) (0.25 * swFine)]
++		local halfPeak : swFine - [Math.min (df.width * 0.0325) (0.33 * swFine)]
++
++		# Both strokes of one half, given by their left and right edges at the bottom and at the top
++		local xOuter : df.leftSB + O * 2 - 0.025 * df.width
++		local strokes : list
++			list (xFoot - halfFoot) (xFoot - halfFoot + swFine) xOuter (xOuter + swOuter)
++			list (xFoot + halfFoot - swFine) (xFoot + halfFoot) (df.middle - halfPeak) (df.middle - halfPeak + swFine)
++
++		foreach { botL botR topL topR } [items-of strokes] : begin
++			include : spiro-outline
++				corner botL 0
++				corner topL top
++				corner topR top
++				corner botR 0
++			include : spiro-outline
++				corner (df.width - botR) 0
++				corner (df.width - topR) top
++				corner (df.width - topL) top
++				corner (df.width - botL) 0
++
+ 	define [WHookRightShape df top bodyType slabType midHClass] : glyph-proc
+ 		include : WShapeImpl df top bodyType slabType midHClass
+ 
+@@ -427,6 +458,8 @@ glyph-block Letter-Latin-W : begin
+ 					[Just 'cursive']                      SERIFS-MOTION
+ 					__                                    SERIFS-ALL
+ 
++	set WConfig.straightOpenFlatTop { { WOpenShape nothing FORM-STRAIGHT MIDH-TOP para.advanceScaleMM para.advanceScaleM } SERIFS-NONE }
++
+ 	foreach { suffix { {implT hookRightImplT bodyType midHClass adwsUpper adwsLower} slabType } } [pairs-of WConfig] : do
+ 		create-glyph "W.\(suffix)" : glyph-proc
+ 			local df : include : DivFrame adwsUpper 3
+diff --git a/params/variants.toml b/params/variants.toml
+index 247438cff68fca..4bf85d07e0ee59 100644
+--- a/params/variants.toml
++++ b/params/variants.toml
+@@ -2025,6 +2025,15 @@ selectorAffix.W = "doubleV"
+ selectorAffix."W/sansSerif" = "doubleV"
+ selectorAffix.WHookRight = "doubleV"
+ 
++[prime.capital-w.variants-buildup.stages.center.open-flat-top]
++rank = 6
++next = "END"
++enableIf = [{ body = "straight" }]
++descriptionAffix = "a middle stem aligned to the top, and wide, open counters"
++selectorAffix.W = "openFlatTop"
++selectorAffix."W/sansSerif" = "openFlatTop"
++selectorAffix.WHookRight = "flatTopSerifless"
++
+ [prime.capital-w.variants-buildup.stages.serifs.serifless]
+ rank = 1
+ descriptionAffix = "serifs"
+@@ -5544,6 +5553,15 @@ selectorAffix.w = "doubleV"
+ selectorAffix."w/sansSerif" = "doubleV"
+ selectorAffix.wHookRight = "doubleV"
+ 
++[prime.w.variants-buildup.stages.center.open-flat-top]
++rank = 6
++next = "END"
++enableIf = [{ body = "straight" }]
++descriptionAffix = "a middle stem aligned to the top, and wide, open counters"
++selectorAffix.w = "openFlatTop"
++selectorAffix."w/sansSerif" = "openFlatTop"
++selectorAffix.wHookRight = "flatTopSerifless"
++
+ [prime.w.variants-buildup.stages.serifs.serifless]
+ rank = 1
+ descriptionAffix = "serifs"

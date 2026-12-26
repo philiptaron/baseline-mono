@@ -5,7 +5,7 @@
 # (https://github.com/ahatem/IoskeleyMono, OFL-1.1), made narrower, with a line height of 1.2 em.
 #
 # The patches make the vulgar fractions as tall as the line and add the @, a small letter in a square
-# frame.
+# frame, and the w and W, with open counters.
 { iosevka, nodejs }:
 
 (iosevka.override {
@@ -91,7 +91,7 @@
       capital-t = "serifless";
       capital-u = "toothless-rounded-serifless";
       capital-v = "straight-serifless";
-      capital-w = "straight-flat-top-serifless";
+      capital-w = "straight-open-flat-top";
       capital-x = "straight-serifless";
       capital-y = "straight-serifless";
       capital-z = "straight-serifless";
@@ -146,7 +146,7 @@
       u = "toothed-serifless";
       underscore = "high";
       v = "straight-serifless";
-      w = "straight-flat-top-serifless";
+      w = "straight-open-flat-top";
       x = "straight-serifless";
       y = "straight-serifless";
       z = "straight-serifless";
@@ -181,6 +181,7 @@
     patches = old.patches or [ ] ++ [
       ./0001-Make-the-vulgar-fractions-as-tall-as-the-line.patch
       ./0002-Add-an-that-is-a-small-letter-in-a-square-frame.patch
+      ./0003-Add-a-w-and-a-W-with-open-counters.patch
     ];
 
     # The same dependencies as nixpkgs' build, which would otherwise be fetched again under this
