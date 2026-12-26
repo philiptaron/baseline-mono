@@ -18,6 +18,14 @@
         default = baseline-mono;
         baseline-mono = pkgs.callPackage ./package.nix { };
         baseline-mono-text = pkgs.callPackage ./text.nix { inherit baseline-mono; };
+        baseline-mono-web = pkgs.callPackage ./web.nix {
+          font = baseline-mono;
+          family = "Baseline Mono";
+        };
+        baseline-mono-text-web = pkgs.callPackage ./web.nix {
+          font = baseline-mono-text;
+          family = "Baseline Mono Text";
+        };
       });
 
       formatter = eachSystem (pkgs: pkgs.nixfmt-tree);
