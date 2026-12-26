@@ -14,9 +14,6 @@ nix build github:philiptaron/baseline-mono#baseline-mono
 
 The fonts are in `result/share/fonts/truetype`.
 
-Without Nix, download a zip of either family from the
-[latest release](https://github.com/philiptaron/baseline-mono/releases/latest).
-
 ## What's different from Iosevka
 
 - The vulgar fractions are as tall as the line, and there are new shapes for `@`, `w`, `W`, `www` and
@@ -43,9 +40,7 @@ Without Nix, download a zip of either family from the
 
 ## Releases
 
-A release is a tag, `v` and the `version` in `package.nix`. Pushing one has CI build the fonts and draft
-a release with them attached. Write its notes, then publish it: after that, neither the tag nor the
-files can change.
+A release is a tag, `v` and the `version` in `package.nix`.
 
 ## License
 

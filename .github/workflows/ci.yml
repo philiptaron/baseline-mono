@@ -55,7 +55,8 @@ jobs:
       - name: Formatting
         run: nix fmt -- --ci
 
-  # A release can't change once it's published, so this leaves a draft to write the notes in.
+  # To release, push a tag: `v` and the `version` in package.nix. This drafts a release with the fonts
+  # attached. Write its notes, then publish it: after that, neither the tag nor the files can change.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [build, lint]
