@@ -1,7 +1,7 @@
 {
   description = "Baseline Mono, a monospace font cut from Iosevka";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
   inputs.systems.url = "github:nix-systems/default";
 
   outputs =
