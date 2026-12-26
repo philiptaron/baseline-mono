@@ -43,10 +43,9 @@ Without Nix, download a zip of either family from the
 
 ## Releases
 
-A release is a tag, `v` and the `version` in `package.nix`.
-Pushing one has CI build the fonts and draft a
-release with them attached. Write its notes, then publish it: after that, neither the tag nor the files
-can change.
+A release is a tag, `v` and the `version` in `package.nix`. Pushing one has CI build the fonts and draft
+a release with them attached. Write its notes, then publish it: after that, neither the tag nor the
+files can change.
 
 ## License
 
