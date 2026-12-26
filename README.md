@@ -25,9 +25,9 @@ The fonts are in `result/share/fonts/truetype`.
 
 ## Changing it
 
-- `iosevka.nix` has the build plan: widths, heights and the variant of each letter. Iosevka's
-  [customizer](https://typeof.net/Iosevka/customizer) shows the variants. This build takes minutes.
-- `text.nix` has what Baseline Mono Text does differently.
+- `private-build-plans.toml` has Iosevka's build plans for the two families: widths, heights and the
+  variant of each letter. Iosevka's [customizer](https://typeof.net/Iosevka/customizer) shows the
+  variants. This build takes minutes.
 - `merge.py` takes out the emoji and adds the symbols, and `package.nix` runs it. This takes seconds.
 - `patches` has commits on top of the Iosevka release that nixpkgs builds. To change them, make a branch
   on that release's tag in a clone of Iosevka, `git am` the patches, commit or rebase there, and export
@@ -37,6 +37,10 @@ The fonts are in `result/share/fonts/truetype`.
   git -c format.signoff=false format-patch <tag> --no-numbered --zero-commit --no-signature \
     -o <this repository>/patches
   ```
+
+## Releases
+
+A release is a tag, `v` and the `version` in `package.nix`.
 
 ## License
 
