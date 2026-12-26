@@ -3,10 +3,12 @@
 My monospace font, built from [Iosevka](https://github.com/be5invis/Iosevka) with Nix.
 [The changelog](CHANGELOG.md) says what's different.
 
+<p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="specimen/dark.svg">
   <img src="specimen/light.svg" width="838" alt="Baseline Mono and Baseline Mono Text: their own @, w, W, www, fractions and Bluetooth rune, then the alphabet, digits, punctuation and ligatures in regular, bold and oblique">
 </picture>
+</p>
 
 | Family | Package | For |
 | --- | --- | --- |
