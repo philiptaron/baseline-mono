@@ -1,6 +1,6 @@
-# Baseline Mono: our own cut of Iosevka (iosevka.nix), without the characters that are emoji by default,
-# which belong to the emoji font, and with the symbols of Noto Sans Symbols and Noto Sans Symbols 2 that
-# Iosevka lacks.
+# Baseline Mono: our own cut of Iosevka, without the characters that are emoji by default, which belong
+# to the emoji font, and with the symbols of Noto Sans Symbols and Noto Sans Symbols 2 that Iosevka
+# lacks.
 #
 # The merge is a build of its own, since it takes seconds and Iosevka takes minutes.
 {
@@ -15,11 +15,37 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "baseline-mono";
-  inherit (finalAttrs.src) version;
+  version = "1.0.0";
+
+  src = lib.fileset.toSource {
+    root = ./.;
+    fileset = lib.fileset.unions [
+      ./LICENSE.md
+      ./merge.py
+    ];
+  };
 
   # The fonts as Iosevka builds them.
-  src = import ./iosevka.nix { inherit iosevka nodejs; };
-  dontUnpack = true;
+  cut =
+    (iosevka.override {
+      # nixpkgs builds Iosevka with the newest Node, now an alpha of 27, whose npm refuses the build's
+      # `--targets`. Node only runs the build; the fonts don't refer to it.
+      nodejs_latest = nodejs;
+      set = "Baseline";
+      privateBuildPlan = "${./private-build-plans.toml}";
+    }).overrideAttrs
+      (old: {
+        # Commits on top of Iosevka's release. README.md says how to change them.
+        postPatch = old.postPatch or "" + ''
+          for patch in ${./patches}/*.patch; do
+            patch -p1 < "$patch"
+          done
+        '';
+
+        # The same dependencies as nixpkgs' build, which would otherwise be fetched again under this
+        # package's name.
+        inherit (iosevka) npmDeps;
+      });
 
   # The fonts to take symbols from. They stay as wide as Noto drew them, which a terminal copes with.
   # Elsewhere they would run into the next letter.
@@ -36,8 +62,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   buildPhase = ''
     runHook preBuild
     mkdir merged
-    for font in $src/share/fonts/truetype/*.ttf; do
-      python3 -P ${./merge.py} ${unicode-character-database}/share/unicode \
+    for font in $cut/share/fonts/truetype/*.ttf; do
+      python3 -P merge.py ${unicode-character-database}/share/unicode \
         "$font" "merged/''${font##*/}" "''${symbols[@]}"
     done
     runHook postBuild
@@ -46,7 +72,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   installPhase = ''
     runHook preInstall
     install -Dm444 -t $out/share/fonts/truetype merged/*.ttf
-    install -Dm444 -t $out/share/licenses/${finalAttrs.pname} ${./LICENSE.md}
+    install -Dm444 LICENSE.md $out/share/licenses/${finalAttrs.pname}/LICENSE.md
     runHook postInstall
   '';
 
