@@ -5,7 +5,7 @@
 # (https://github.com/ahatem/IoskeleyMono, OFL-1.1), made narrower, with a line height of 1.2 em.
 #
 # The patches make the vulgar fractions as tall as the line, and add the @, a small letter in a square
-# frame, the w and W, with open counters, and the joined www.
+# frame, the w and W, with open counters, the joined www, and the Bluetooth rune, at U+F294.
 { iosevka, nodejs }:
 
 (iosevka.override {
@@ -188,6 +188,7 @@
       ./0002-Add-an-that-is-a-small-letter-in-a-square-frame.patch
       ./0003-Add-a-w-and-a-W-with-open-counters.patch
       ./0004-Join-the-letters-of-www-into-one-zigzag.patch
+      ./0005-Add-the-Bluetooth-rune.patch
     ];
 
     # The same dependencies as nixpkgs' build, which would otherwise be fetched again under this

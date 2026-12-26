@@ -1,0 +1,83 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 12:29:49 -0800
+Subject: [PATCH] Add the Bluetooth rune
+
+Terminal programs show Bluetooth's mark with U+F294, the private use code point that Font Awesome and
+Nerd Fonts give it. Without a glyph there, it comes from a fallback font, in that font's weight.
+
+Draw it as tall as the bar, since at the capitals' height the counters fill in at small sizes, and
+with thinner strokes than the letters', for the same reason. Every diagonal runs at 45 degrees.
+---
+ .../font-glyphs/src/symbol/pictograph.ptl     |  1 +
+ .../src/symbol/pictograph/bluetooth.ptl       | 49 +++++++++++++++++++
+ 2 files changed, 50 insertions(+)
+ create mode 100644 packages/font-glyphs/src/symbol/pictograph/bluetooth.ptl
+
+diff --git a/packages/font-glyphs/src/symbol/pictograph.ptl b/packages/font-glyphs/src/symbol/pictograph.ptl
+index 71d121bd7ec892..d5abf462544b8c 100644
+--- a/packages/font-glyphs/src/symbol/pictograph.ptl
++++ b/packages/font-glyphs/src/symbol/pictograph.ptl
+@@ -6,6 +6,7 @@ export : define [apply] : begin
+ 	run-glyph-module "./pictograph/astronomy.mjs"
+ 	run-glyph-module "./pictograph/atom.mjs"
+ 	run-glyph-module "./pictograph/bell.mjs"
++	run-glyph-module "./pictograph/bluetooth.mjs"
+ 	run-glyph-module "./pictograph/bolt-symbol.mjs"
+ 	run-glyph-module "./pictograph/checking-marks.mjs"
+ 	run-glyph-module "./pictograph/clock.mjs"
+diff --git a/packages/font-glyphs/src/symbol/pictograph/bluetooth.ptl b/packages/font-glyphs/src/symbol/pictograph/bluetooth.ptl
+new file mode 100644
+index 00000000000000..b19150478cbc6b
+--- /dev/null
++++ b/packages/font-glyphs/src/symbol/pictograph/bluetooth.ptl
+@@ -0,0 +1,49 @@
++$$include '../../meta/macros.ptl'
++
++glyph-module
++
++glyph-block Symbol-Pictograph-Bluetooth : begin
++	glyph-block-import CommonShapes
++	glyph-block-import Common-Derivatives
++
++	# The bind rune of Hagall and Bjarkan that is Bluetooth's mark, at the code point Font Awesome and
++	# Nerd Fonts give it. All its diagonals run at 45 degrees, so its height, that of the bar, decides
++	# its width.
++	create-glyph 'bluetooth' 0xF294 : glyph-proc
++		local swSpine : HSwToV : AdviceStroke 3
++		# Half the height of a vertical cut through a diagonal
++		local cut : [AdviceStroke 3] * Math.SQRT1_2
++
++		# How far the arms on the left and the points on the right reach from the middle of the spine
++		local halfHeight : ParenTop - SymbolMid
++		local armReach : halfHeight * 0.43
++		local pointReach : (halfHeight + cut - swSpine / 2) / 2
++
++		local xSpine : Middle + (armReach - pointReach) / 2
++		local spineL : xSpine - swSpine / 2
++		local spineR : xSpine + swSpine / 2
++		local armL   : xSpine - armReach
++		local pointR : xSpine + pointReach
++		local yPoint : pointReach - cut
++
++		# Heights are distances from the middle: the lower half mirrors the upper
++		define [Counter sign] : spiro-outline
++			corner spineR (SymbolMid + sign * (cut + swSpine / 2))
++			corner (pointR - 2 * cut) (SymbolMid + sign * yPoint)
++			corner spineR (SymbolMid + sign * (halfHeight - 2 * cut - swSpine))
++
++		include : difference
++			spiro-outline
++				corner spineL ParenTop
++				corner pointR (SymbolMid + yPoint)
++				corner (xSpine + cut) SymbolMid
++				corner pointR (SymbolMid - yPoint)
++				corner spineL ParenBot
++				corner spineL (SymbolMid - cut - swSpine / 2)
++				corner (armL + cut) (SymbolMid - armReach)
++				corner armL (SymbolMid - armReach + cut)
++				corner (xSpine - cut) SymbolMid
++				corner armL (SymbolMid + armReach - cut)
++				corner (armL + cut) (SymbolMid + armReach)
++				corner spineL (SymbolMid + cut + swSpine / 2)
++			union [Counter 1] [Counter (-1)]
