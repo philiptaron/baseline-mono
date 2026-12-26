@@ -35,7 +35,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       privateBuildPlan = "${./private-build-plans.toml}";
     }).overrideAttrs
       (old: {
-        # Commits on top of Iosevka's release. README.md says how to change them.
+        # Commits on top of the tag of Iosevka's release. To change them, `git am` them there, then
+        # `git -c format.signoff=false format-patch <tag> --no-numbered --zero-commit --no-signature`.
         postPatch = old.postPatch or "" + ''
           for patch in ${./patches}/*.patch; do
             patch -p1 < "$patch"
