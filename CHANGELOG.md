@@ -1,0 +1,11 @@
+# Changelog
+
+## 1.0.0 (2026-12-26)
+
+The first release, built from Iosevka 34.9.2. It changes these things:
+
+- Vulgar fractions are as tall as the line.
+- `@`, `w`, `W`, `www` and the Bluetooth rune (U+F294) have new shapes.
+- Characters that are emoji by default, such as 🙂, are left out. Your emoji font shows them instead.
+- Baseline Mono adds 1,287 symbols from Noto Sans Symbols and Noto Sans Symbols 2. Some are wider than
+  a cell, so your terminal has to make them fit, as Ghostty does. Baseline Mono Text doesn't have them.

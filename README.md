@@ -14,29 +14,7 @@ nix build github:philiptaron/baseline-mono#baseline-mono
 
 The fonts are in `result/share/fonts/truetype`.
 
-## What's different from Iosevka
-
-- The vulgar fractions are as tall as the line, and there are new shapes for `@`, `w`, `W`, `www` and
-  the Bluetooth rune (U+F294).
-- Characters that are emoji by default, such as 🙂, have no glyph, so programs use the emoji font for
-  them.
-- Baseline Mono has the symbols of Noto Sans Symbols and Noto Sans Symbols 2 that Iosevka lacks. They
-  can be wider than a cell, so the terminal has to fit them, as Ghostty does.
-
-## Changing it
-
-- `private-build-plans.toml` has Iosevka's build plans for the two families: widths, heights and the
-  variant of each letter. Iosevka's [customizer](https://typeof.net/Iosevka/customizer) shows the
-  variants. This build takes minutes.
-- `merge.py` takes out the emoji and adds the symbols, and `package.nix` runs it. This takes seconds.
-- `patches` has commits on top of the Iosevka release that nixpkgs builds. To change them, make a branch
-  on that release's tag in a clone of Iosevka, `git am` the patches, commit or rebase there, and export
-  them again:
-
-  ```bash
-  git -c format.signoff=false format-patch <tag> --no-numbered --zero-commit --no-signature \
-    -o <this repository>/patches
-  ```
+[CHANGELOG.md](CHANGELOG.md) says what's different from Iosevka.
 
 ## Releases
 
