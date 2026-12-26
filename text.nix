@@ -3,22 +3,26 @@
 # rounds down to a pixel shorter than theirs.
 { baseline-mono }:
 
-baseline-mono.override (old: {
-  set = "BaselineText";
+baseline-mono.override (merged: {
+  symbols = false;
 
-  privateBuildPlan = old.privateBuildPlan // {
-    family = "Baseline Mono Text";
+  cut = merged.cut.override (old: {
+    set = "BaselineText";
 
-    widths.Normal = old.privateBuildPlan.widths.Normal // {
-      shape = 600;
+    privateBuildPlan = old.privateBuildPlan // {
+      family = "Baseline Mono Text";
+
+      widths.Normal = old.privateBuildPlan.widths.Normal // {
+        shape = 600;
+      };
+
+      metricOverride = old.privateBuildPlan.metricOverride // {
+        xHeight = 550;
+        cap = 710;
+        ascender = 755;
+        sb = 85;
+        leading = 1300;
+      };
     };
-
-    metricOverride = old.privateBuildPlan.metricOverride // {
-      xHeight = 550;
-      cap = 710;
-      ascender = 755;
-      sb = 85;
-      leading = 1300;
-    };
-  };
+  });
 })
