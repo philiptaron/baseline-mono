@@ -182,14 +182,13 @@
   };
 }).overrideAttrs
   (old: {
-    # Patches we carry, from commits in the `h` clone of be5invis/Iosevka.
-    # overlays/default.nix says how to change it.
+    # Commits on top of Iosevka's release. README.md says how to change them.
     patches = old.patches or [ ] ++ [
-      ./0001-Make-the-vulgar-fractions-as-tall-as-the-line.patch
-      ./0002-Add-an-that-is-a-small-letter-in-a-square-frame.patch
-      ./0003-Add-a-w-and-a-W-with-open-counters.patch
-      ./0004-Join-the-letters-of-www-into-one-zigzag.patch
-      ./0005-Add-the-Bluetooth-rune.patch
+      ./patches/0001-Make-the-vulgar-fractions-as-tall-as-the-line.patch
+      ./patches/0002-Add-an-that-is-a-small-letter-in-a-square-frame.patch
+      ./patches/0003-Add-a-w-and-a-W-with-open-counters.patch
+      ./patches/0004-Join-the-letters-of-www-into-one-zigzag.patch
+      ./patches/0005-Add-the-Bluetooth-rune.patch
     ];
 
     # The same dependencies as nixpkgs' build, which would otherwise be fetched again under this
