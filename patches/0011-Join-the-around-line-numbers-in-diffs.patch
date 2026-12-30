@@ -1,16 +1,16 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Philip Taron <philip.taron@gmail.com>
-Date: Wed, 30 Dec 2026 12:43:18 -0800
+Date: Wed, 30 Dec 2026 14:30:38 -0800
 Subject: [PATCH] Join the @@ around line numbers in diffs
 
 ---
- .../font-glyphs/src/symbol/punctuation/at.ptl | 20 ++++++++++++++--
- packages/font-otl/src/gsub-ligation.ptl       | 23 +++++++++++++++++++
- params/ligation-set.toml                      |  4 ++++
- 3 files changed, 45 insertions(+), 2 deletions(-)
+ .../font-glyphs/src/symbol/punctuation/at.ptl | 25 +++++++++++++++++--
+ packages/font-otl/src/gsub-ligation.ptl       | 23 +++++++++++++++++
+ params/ligation-set.toml                      |  4 +++
+ 3 files changed, 50 insertions(+), 2 deletions(-)
 
 diff --git a/packages/font-glyphs/src/symbol/punctuation/at.ptl b/packages/font-glyphs/src/symbol/punctuation/at.ptl
-index d36cfb9..1a1fe05 100644
+index d36cfb9..4a94230 100644
 --- a/packages/font-glyphs/src/symbol/punctuation/at.ptl
 +++ b/packages/font-glyphs/src/symbol/punctuation/at.ptl
 @@ -145,7 +145,9 @@ glyph-block Symbol-Punctuation-At : begin
@@ -24,22 +24,27 @@ index d36cfb9..1a1fe05 100644
  		local top CAP
  		local bot : (-0.125) * CAP
  
-@@ -178,7 +180,13 @@ glyph-block Symbol-Punctuation-At : begin
+@@ -178,7 +180,18 @@ glyph-block Symbol-Punctuation-At : begin
  			curl left (bot + ryb)
  			arcvh.superness 3.6
  			flat (left + rx) bot [heading Rightward]
 -			curl [mix left right 0.7] bot
 +			curl [fallback lineEnd : mix left right 0.7] bot
 +
-+		# A thinner piece reaches back into the line before this one, so that rounding can't pull the two apart.
-+		# It stays clear of that line's edges, which would look darker if they were drawn twice.
++		# A piece reaches back into the line before this one, so that rounding can't pull the two apart. It narrows
++		# to stay clear of that line's edges, which would look darker if they were drawn twice. Its own edges slope,
++		# since hinting could take level ones for the line's, and move the line up or down in this character only.
 +		if fJoinLeft : include : union
 +			HBar.b 0 (left + rx) bot sw
-+			HBar.b (-0.15 * Width) left (bot + 0.1 * sw) (0.8 * sw)
++			spiro-outline
++				corner 0 bot
++				corner (-0.15 * Width) (bot + 0.25 * sw)
++				corner (-0.15 * Width) (bot + 0.75 * sw)
++				corner 0 (bot + sw)
  
  		include : OBarRight.shape
  			top   -- letterTop
-@@ -211,4 +219,12 @@ glyph-block Symbol-Punctuation-At : begin
+@@ -211,4 +224,12 @@ glyph-block Symbol-Punctuation-At : begin
  	foreach { suffix { body height fSolidInner } } [Object.entries AtConfig] : do
  		create-glyph "at.\(suffix)" : body height fSolidInner
  
