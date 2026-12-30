@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0, Monte Verde (2026-12-30)
 
 - `++` is joined, not only `+++` and longer.
 - `- [ ]` and `- [x]` in Markdown lists are drawn as checkboxes.
