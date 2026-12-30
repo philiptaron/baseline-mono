@@ -1,0 +1,73 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Wed, 30 Dec 2026 09:17:27 -0800
+Subject: [PATCH] Join the two quotes around Nix strings
+
+---
+ .../src/symbol/punctuation/quotes-and-primes.ptl  | 10 ++++++++++
+ packages/font-otl/src/gsub-ligation.ptl           | 15 +++++++++++++++
+ params/ligation-set.toml                          |  4 ++++
+ 3 files changed, 29 insertions(+)
+
+diff --git a/packages/font-glyphs/src/symbol/punctuation/quotes-and-primes.ptl b/packages/font-glyphs/src/symbol/punctuation/quotes-and-primes.ptl
+index e479bd1..54f9ec1 100644
+--- a/packages/font-glyphs/src/symbol/punctuation/quotes-and-primes.ptl
++++ b/packages/font-glyphs/src/symbol/punctuation/quotes-and-primes.ptl
+@@ -246,6 +246,16 @@ glyph-block Symbol-Punctuation-Quotes-And-Primes : begin
+ 		include : refer-glyph "asciiSingleQuote/body/straight"
+ 		include : Translate (dist + Middle - dfSingle.middle) 0
+ 
++	# The two quotes around a string in Nix, joined by a bar across their tops
++	foreach { suffix sign } [items-of {{'nixLeft' 1} {'nixRight' (-1)}}] : do
++		create-glyph "asciiSingleQuote/\(suffix)" : glyph-proc
++			local df : include : DivFrame para.advanceScaleI
++			local shift : sign * 0.12 * df.width
++			local xOuter : df.middle + shift - sign * [HSwToV : 0.55 * Stroke]
++			local xEdge : if (sign > 0) df.width 0
++			include : with-transform [Translate shift 0] : refer-glyph 'asciiSingleQuote/body/straight'
++			include : HBar.t [Math.min xOuter xEdge] [Math.max xOuter xEdge] quoteTop [AdviceStroke 3]
++
+ 	# Half-circle modifiers, use quote dimensions
+ 	create-glyph 'modifierLetterLeftHalfRing' 0x2BF : glyph-proc
+ 		local height : quoteTop - quoteBottom
+diff --git a/packages/font-otl/src/gsub-ligation.ptl b/packages/font-otl/src/gsub-ligation.ptl
+index c6b4d1a..c9bd097 100644
+--- a/packages/font-otl/src/gsub-ligation.ptl
++++ b/packages/font-otl/src/gsub-ligation.ptl
+@@ -311,6 +311,21 @@ define [buildLigationsImpl gsub para $LigGroup$] : begin
+ 					dRight ~> dRightHalf
+ 					dLeft  ~> dLeftHalf
+ 
++	LigGroup "nix-quotes" : if [hasLG 'nix-quotes'] : begin
++		# Exactly two. Three are a quote in a Python string, or an escaped `''` in Nix.
++		define quote {'asciiSingleQuote'}
++		CreateLigationLookup : list
++			chain-rule
++				quote ~> look-around
++				quote ~> ident
++			chain-rule
++				quote ~> ident
++				quote ~> ident
++				quote ~> ident
++			chain-rule
++				quote ~> {'asciiSingleQuote/nixLeft'}
++				quote ~> {'asciiSingleQuote/nixRight'}
++
+ 	LigGroup "triangles" : if [hasLG 'trig'] : begin
+ 		CreateLigationLookup : list
+ 			chain-rule # <|
+diff --git a/params/ligation-set.toml b/params/ligation-set.toml
+index 9a0398f..fe18392 100644
+--- a/params/ligation-set.toml
++++ b/params/ligation-set.toml
+@@ -177,6 +177,10 @@ desc = 'Center asterisk in `(*` and `*)`'
+ samples = ["/*", "*/", "/* comm */"]
+ desc = 'Shift asterisk in `/*` and `*/`'
+ 
++[simple.nix-quotes]
++samples = ["''"]
++desc = "Join the two quotes of Nix's `''` into one delimiter"
++
+ ### Distance arrangement
+ 
+ [simple.kern-dotty]

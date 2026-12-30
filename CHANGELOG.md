@@ -6,6 +6,7 @@
 - `- [ ]` and `- [x]` in Markdown lists are drawn as checkboxes.
 - The dots of the colon in `://` lean with the slashes.
 - `#!` in front of a path is bolder, and its two characters are closer together.
+- Nix's `''` is one delimiter, joined by a bar.
 
 ## 1.0.0 (2026-12-26)
 
