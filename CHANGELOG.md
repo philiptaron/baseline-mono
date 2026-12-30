@@ -11,6 +11,7 @@
 - The `@@` in diffs is joined by a line along the bottom, which runs on past it as a tail.
 - The hash in a Nix store path, such as `/nix/store/cyzga394…-source`, is drawn at half the weight.
 - `rm -rf` has hazard stripes under it.
+- The feature `VVVV`, off by default, joins the letters of `-vvv` into a zigzag.
 
 ## 1.0.0 (2026-12-26)
 
