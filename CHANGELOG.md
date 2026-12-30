@@ -7,6 +7,7 @@
 - The dots of the colon in `://` lean with the slashes.
 - `#!` in front of a path is bolder, and its two characters are closer together.
 - The seven characters of a merge conflict marker, such as `<<<<<<<`, become a solid banner.
+- Three or more `x` or `X` in a row join into a zigzag, as in `XXX`. It has more turns than there are letters.
 
 ## 1.0.0 (2026-12-26)
 
