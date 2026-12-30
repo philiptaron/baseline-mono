@@ -140,6 +140,10 @@ zero = "dotted"
 enables = ["www", "plus-plus", "markdown-checkboxes", "url", "shebang", "conflict-markers", "xxx", "at-at", "nix-store"]
 inherits = "default-calt"
 
+# Off unless a program asks for the feature.
+[buildPlans.IosevkaBaseline.customLigationTags.ROOF]
+enables = ["home-roof"]
+
 [buildPlans.IosevkaBaseline.metricOverride]
 accentClearance = 76
 accentHeight = 162
@@ -181,6 +185,9 @@ shape = 600
 [buildPlans.IosevkaBaselineText.ligations]
 enables = ["www", "plus-plus", "markdown-checkboxes", "url", "shebang", "conflict-markers", "xxx", "at-at", "nix-store"]
 inherits = "default-calt"
+
+[buildPlans.IosevkaBaselineText.customLigationTags.ROOF]
+enables = ["home-roof"]
 
 # Plans can't inherit these. What differs is ascender, cap, leading, sb and xHeight.
 [buildPlans.IosevkaBaselineText.metricOverride]

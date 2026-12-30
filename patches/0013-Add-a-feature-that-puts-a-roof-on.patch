@@ -1,0 +1,64 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Wed, 30 Dec 2026 09:17:28 -0800
+Subject: [PATCH] Add a feature that puts a roof on ~/
+
+---
+ .../font-glyphs/src/symbol/punctuation/ascii-marks.ptl   | 9 +++++++++
+ packages/font-otl/src/gsub-ligation.ptl                  | 7 +++++++
+ params/ligation-set.toml                                 | 4 ++++
+ 3 files changed, 20 insertions(+)
+
+diff --git a/packages/font-glyphs/src/symbol/punctuation/ascii-marks.ptl b/packages/font-glyphs/src/symbol/punctuation/ascii-marks.ptl
+index f0340dd..ccc1136 100644
+--- a/packages/font-glyphs/src/symbol/punctuation/ascii-marks.ptl
++++ b/packages/font-glyphs/src/symbol/punctuation/ascii-marks.ptl
+@@ -39,6 +39,15 @@ glyph-block Symbol-Punctuation-Ascii-Marks : begin
+ 	select-variant 'asciiTilde' '~'
+ 	select-variant 'asciiCaret' '^'
+ 
++	# The home directory, with a roof on
++	create-glyph 'asciiTilde/home' : glyph-proc
++		local sw : AdviceStroke 3
++		local eaves : 0.9 * XH
++		include : refer-glyph 'asciiTilde.low'
++		include : intersection [MaskAbove eaves] : union
++			intersection [MaskLeft Middle]  : ExtLineCenter (0.75 * SB)         eaves Middle CAP sw 0.5
++			intersection [MaskRight Middle] : ExtLineCenter (Width - 0.75 * SB) eaves Middle CAP sw 0.5
++
+ 	create-glyph 'ringTilde' 0x2E1B : glyph-proc
+ 		include : refer-glyph 'asciiTilde/sMid'
+ 		include : RingShape Middle (PlusTop + AccentClearance)
+diff --git a/packages/font-otl/src/gsub-ligation.ptl b/packages/font-otl/src/gsub-ligation.ptl
+index c6b4d1a..adbc415 100644
+--- a/packages/font-otl/src/gsub-ligation.ptl
++++ b/packages/font-otl/src/gsub-ligation.ptl
+@@ -956,6 +956,13 @@ define [buildLigationsImpl gsub para $LigGroup$] : begin
+ 					lessAndEquiv    ~> [just 'neq.bar-only.2l']
+ 					greaterAndEquiv ~> [just 'equal.lig.xf']
+ 
++	# ~/
++	LigGroup "home-roof" : if [hasLG 'home-roof'] : begin
++		CreateLigationLookup : list
++			chain-rule
++				{'asciiTilde'} ~> {'asciiTilde/home'}
++				slash          ~> look-around
++
+ 	# </, /> and </>
+ 	LigGroup "ltgt-slash-tag" : begin
+ 		CreateLigationLookup : list
+diff --git a/params/ligation-set.toml b/params/ligation-set.toml
+index 9a0398f..e104062 100644
+--- a/params/ligation-set.toml
++++ b/params/ligation-set.toml
+@@ -244,6 +244,10 @@ desc = 'Make 2 or more contiguous ASCII tildes (like `~~`, `~~~` and `~~~~`) con
+ samples = ["~~~", "~~~~"]
+ desc = 'Make 3 or more contiguous ASCII tildes (like `~~~` and `~~~~`) connected as a wave line'
+ 
++[simple.home-roof]
++samples = ["~/"]
++desc = 'Put a roof on the `~` of `~/`'
++
+ [simple.minus-minus]
+ samples = ["--"]
+ implies = ["minus-minus-minus"]
