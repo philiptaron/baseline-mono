@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `++` is joined, not only `+++` and longer.
+
 ## 1.0.0 (2026-12-26)
 
 The first release, built from Iosevka 34.9.2. It changes these things:
