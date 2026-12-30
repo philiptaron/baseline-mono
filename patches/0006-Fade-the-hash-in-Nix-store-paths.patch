@@ -1,13 +1,13 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Philip Taron <philip.taron@gmail.com>
-Date: Wed, 30 Dec 2026 09:17:26 -0800
+Date: Wed, 30 Dec 2026 13:00:27 -0800
 Subject: [PATCH] Fade the hash in Nix store paths
 
 ---
- .../src/auto-build/transformed.ptl            | 11 +++++++++++
- packages/font-otl/src/gsub-ligation.ptl       | 19 +++++++++++++++++++
+ .../src/auto-build/transformed.ptl            | 11 ++++++++++
+ packages/font-otl/src/gsub-ligation.ptl       | 20 +++++++++++++++++++
  params/ligation-set.toml                      |  4 ++++
- 3 files changed, 34 insertions(+)
+ 3 files changed, 35 insertions(+)
 
 diff --git a/packages/font-glyphs/src/auto-build/transformed.ptl b/packages/font-glyphs/src/auto-build/transformed.ptl
 index f6bdd8d..6fa1cb8 100644
@@ -32,10 +32,10 @@ index f6bdd8d..6fa1cb8 100644
  	define [createSubscripts prefix gr _records] : begin
  		local {records relSets targetNameMap} : extendRelatedGlyphs prefix _records
 diff --git a/packages/font-otl/src/gsub-ligation.ptl b/packages/font-otl/src/gsub-ligation.ptl
-index c6b4d1a..2c23131 100644
+index c6b4d1a..79e923b 100644
 --- a/packages/font-otl/src/gsub-ligation.ptl
 +++ b/packages/font-otl/src/gsub-ligation.ptl
-@@ -112,6 +112,25 @@ define [buildLigationsImpl gsub para $LigGroup$] : begin
+@@ -112,6 +112,26 @@ define [buildLigationsImpl gsub para $LigGroup$] : begin
  
  	define regexLookAround [less.concat hyphen equal exclam greater anyBar]
  
@@ -48,10 +48,11 @@ index c6b4d1a..2c23131 100644
 +		}
 +		define faded : digit.map : lambda [x] "\(x)/nixHash"
 +
-+		define prefix : {'slash' 'n' 'i' 'x' 'slash' 's' 't' 'o' 'r' 'e' 'slash'}.map : lambda [x] : {x} ~> look-around
++		# The end of `/nix/store/`. Ghostty never shows a font an s and a t together, so the rest can't be seen there.
++		define prefix : {'t' 'o' 'r' 'e' 'slash'}.map : lambda [x] : {x} ~> look-around
 +		define rest   : {}.concat [[new Array 31].fill : digit ~> look-around] {({'hyphen'} ~> look-around)}
 +		CreateLigationLookup : list
-+			# The first digit fades if a whole hash follows `/nix/store/`
++			# The first digit fades if a whole hash follows `tore/`
 +			chain-rule.apply null : {}.concat prefix {(digit ~> faded)} rest
 +			# Each one after it fades because the one before it did, up to the hyphen, which isn't a digit
 +			chain-rule
