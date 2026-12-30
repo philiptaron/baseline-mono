@@ -1,0 +1,103 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Wed, 30 Dec 2026 12:43:18 -0800
+Subject: [PATCH] Join the @@ around line numbers in diffs
+
+---
+ .../font-glyphs/src/symbol/punctuation/at.ptl | 20 ++++++++++++++--
+ packages/font-otl/src/gsub-ligation.ptl       | 23 +++++++++++++++++++
+ params/ligation-set.toml                      |  4 ++++
+ 3 files changed, 45 insertions(+), 2 deletions(-)
+
+diff --git a/packages/font-glyphs/src/symbol/punctuation/at.ptl b/packages/font-glyphs/src/symbol/punctuation/at.ptl
+index d36cfb9..1a1fe05 100644
+--- a/packages/font-glyphs/src/symbol/punctuation/at.ptl
++++ b/packages/font-glyphs/src/symbol/punctuation/at.ptl
+@@ -145,7 +145,9 @@ glyph-block Symbol-Punctuation-At : begin
+ 
+ 	# A small `a` in a square frame: the frame grows out of the letter's stem, goes around it, and stops
+ 	# short below it, which leaves the corner open.
+-	define [FramedShape] : glyph-proc
++	#
++	# In a row of them, the bottom of the frame runs on into the next one, and past the last one as a tail.
++	define [FramedShape height fSolidInner fJoinLeft lineEnd] : glyph-proc
+ 		local top CAP
+ 		local bot : (-0.125) * CAP
+ 
+@@ -178,7 +180,13 @@ glyph-block Symbol-Punctuation-At : begin
+ 			curl left (bot + ryb)
+ 			arcvh.superness 3.6
+ 			flat (left + rx) bot [heading Rightward]
+-			curl [mix left right 0.7] bot
++			curl [fallback lineEnd : mix left right 0.7] bot
++
++		# A thinner piece reaches back into the line before this one, so that rounding can't pull the two apart.
++		# It stays clear of that line's edges, which would look darker if they were drawn twice.
++		if fJoinLeft : include : union
++			HBar.b 0 (left + rx) bot sw
++			HBar.b (-0.15 * Width) left (bot + 0.1 * sw) (0.8 * sw)
+ 
+ 		include : OBarRight.shape
+ 			top   -- letterTop
+@@ -211,4 +219,12 @@ glyph-block Symbol-Punctuation-At : begin
+ 	foreach { suffix { body height fSolidInner } } [Object.entries AtConfig] : do
+ 		create-glyph "at.\(suffix)" : body height fSolidInner
+ 
++	define AtRowConfig : object
++		rowLeft   { false Width         }
++		rowMiddle { true  Width         }
++		rowTail   { true  (1.5 * Width) }
++		rowRight  { true  nothing       }
++	foreach { suffix { fJoinLeft lineEnd } } [Object.entries AtRowConfig] : do
++		create-glyph "at/\(suffix)" : FramedShape CAP false fJoinLeft lineEnd
++
+ 	select-variant 'at' '@'
+diff --git a/packages/font-otl/src/gsub-ligation.ptl b/packages/font-otl/src/gsub-ligation.ptl
+index c6b4d1a..0ed4d1a 100644
+--- a/packages/font-otl/src/gsub-ligation.ptl
++++ b/packages/font-otl/src/gsub-ligation.ptl
+@@ -780,6 +780,29 @@ define [buildLigationsImpl gsub para $LigGroup$] : begin
+ 				lAll ~> lNeut
+ 				lAll ~> lNeut
+ 
++	LigGroup "at-at" : if [hasLG 'at-at'] : begin
++		define at     {'at'}
++		define left   {'at/rowLeft'}
++		define middle {'at/rowMiddle'}
++		define tail   {'at/rowTail'}
++		define right  {'at/rowRight'}
++		define name   : 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.split ''
++		CreateLigationLookup : list
++			chain-rule # Going on, with another after this one
++				[left.concat middle] ~> look-around
++				at ~> middle
++				at ~> look-around
++			chain-rule # The last, in front of a name such as @@count, where a tail would run into the name
++				[left.concat middle] ~> look-around
++				at ~> right
++				[name.concat underscore] ~> look-around
++			chain-rule # The last
++				[left.concat middle] ~> look-around
++				at ~> tail
++			chain-rule # The first of two or more
++				at ~> left
++				at ~> look-around
++
+ 	# /\ and \/
+ 	LigGroup "logical" : if [hasLG 'logic'] : begin
+ 		CreateLigationLookup : list
+diff --git a/params/ligation-set.toml b/params/ligation-set.toml
+index 9a0398f..812358b 100644
+--- a/params/ligation-set.toml
++++ b/params/ligation-set.toml
+@@ -233,6 +233,10 @@ desc = 'Treat dot (`.`) as operator and perform chained centering'
+ samples = ["<:", "<:>", ":>", ":=", "=:", ":-", "-:"]
+ desc = 'Treat colon (`:`) as operator and perform chained centering'
+ 
++[simple.at-at]
++samples = ["@@", "@@@"]
++desc = "Join the `@@` around a diff's line numbers"
++
+ ### Connection
+ 
+ [simple.tilde-tilde]
