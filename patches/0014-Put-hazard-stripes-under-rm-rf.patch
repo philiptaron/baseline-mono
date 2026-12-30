@@ -1,0 +1,82 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Wed, 30 Dec 2026 13:12:15 -0800
+Subject: [PATCH] Put hazard stripes under rm -rf
+
+---
+ .../src/auto-build/transformed.ptl            | 21 +++++++++++++++++++
+ packages/font-otl/src/gsub-ligation.ptl       | 13 ++++++++++++
+ params/ligation-set.toml                      |  4 ++++
+ 3 files changed, 38 insertions(+)
+
+diff --git a/packages/font-glyphs/src/auto-build/transformed.ptl b/packages/font-glyphs/src/auto-build/transformed.ptl
+index f6bdd8d..78d059c 100644
+--- a/packages/font-glyphs/src/auto-build/transformed.ptl
++++ b/packages/font-glyphs/src/auto-build/transformed.ptl
+@@ -101,6 +101,27 @@ glyph-block Autobuild-Transformed-Shared : begin
+ 	set ToSubscript.crowd         3.5
+ 	set ToSubscript.crowdAdjScale 0.7
+ 
++# The characters of `rm -rf`, with hazard stripes under them
++glyph-block Autobuild-Hazard : begin
++	glyph-block-import CommonShapes
++	glyph-block-import Common-Derivatives
++
++	define [HazardStripes] : begin
++		local top : 0.35 * Descender
++		local bot : 0.95 * Descender
++		local period : Width / 2
++		# Two whole stripes in a cell, so that the next cell goes on where this one stops
++		local stripes : {(-1) 0 1}.map : lambda [n] : spiro-outline
++			corner (n * period) bot
++			corner (n * period + top - bot) top
++			corner (n * period + top - bot + 0.5 * period) top
++			corner (n * period + 0.5 * period) bot
++		return : intersection [Rect top bot 0 Width] [union.apply null stripes]
++
++	foreach gn [items-of {'r' 'm' 'space' 'hyphen' 'f'}] : create-glyph "\(gn)/hazard" : glyph-proc
++		include [refer-glyph gn] AS_BASE ALSO_METRICS
++		include : HazardStripes
++
+ glyph-block Autobuild-Transformed : begin
+ 	glyph-block-import CommonShapes
+ 	glyph-block-import Common-Derivatives
+diff --git a/packages/font-otl/src/gsub-ligation.ptl b/packages/font-otl/src/gsub-ligation.ptl
+index c6b4d1a..0b78929 100644
+--- a/packages/font-otl/src/gsub-ligation.ptl
++++ b/packages/font-otl/src/gsub-ligation.ptl
+@@ -1087,6 +1087,19 @@ define [buildLigationsImpl gsub para $LigGroup$] : begin
+ 				{'numberSign'}    ~> advance
+ 				{'numberSign'}    ~> [if [hasLG 'hash-hash'] [csx 'jr'] advance]
+ 
++	LigGroup "rm-rf" : if [hasLG 'rm-rf'] : begin
++		define [hazard gn] : {gn} ~> {"\(gn)/hazard"}
++		define inWord : {}.concat ['ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.split ''] {
++			'zero.lnum' 'one.lnum' 'two.lnum' 'three.lnum' 'four.lnum'
++			'five.lnum' 'six.lnum' 'seven.lnum' 'eight.lnum' 'nine.lnum'
++			'underscore' 'hyphen'
++		}
++		CreateLigationLookup : list
++			# Step over an r inside a word, as in `alarm -rf`, by replacing it with itself
++			chain-rule (inWord ~> look-around) ({'r'} ~> ident)
++			chain-rule [hazard 'r'] [hazard 'm'] [hazard 'space'] [hazard 'hyphen'] [hazard 'r'] [hazard 'f']
++			chain-rule [hazard 'r'] [hazard 'm'] [hazard 'space'] [hazard 'hyphen'] [hazard 'f'] [hazard 'r']
++
+ 	LigGroup "Kern Bars" : if [hasLG 'kern-bars'] : foreach chBar [items-of anyBar] : begin
+ 		define dp           { chBar }
+ 		define dLeft      : [lsx 'dLeft']  dp
+diff --git a/params/ligation-set.toml b/params/ligation-set.toml
+index 9a0398f..d4111bc 100644
+--- a/params/ligation-set.toml
++++ b/params/ligation-set.toml
+@@ -253,6 +253,10 @@ desc = 'Make 2 or more contiguous hyphen-minuses (like `--`, `---` and `----`) c
+ samples = ["---", "----"]
+ desc = 'Make 3 or more contiguous hyphen-minuses (like `---` and `----`) connected as a straight solid line'
+ 
++[simple.rm-rf]
++samples = ["rm -rf", "rm -fr"]
++desc = 'Put hazard stripes under `rm -rf`'
++
+ [simple.plus-plus]
+ samples = ["++"]
+ implies = ["plus-plus-plus"]
