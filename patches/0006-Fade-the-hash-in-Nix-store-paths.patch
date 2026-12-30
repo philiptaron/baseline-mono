@@ -1,0 +1,78 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Wed, 30 Dec 2026 09:17:26 -0800
+Subject: [PATCH] Fade the hash in Nix store paths
+
+---
+ .../src/auto-build/transformed.ptl            | 11 +++++++++++
+ packages/font-otl/src/gsub-ligation.ptl       | 19 +++++++++++++++++++
+ params/ligation-set.toml                      |  4 ++++
+ 3 files changed, 34 insertions(+)
+
+diff --git a/packages/font-glyphs/src/auto-build/transformed.ptl b/packages/font-glyphs/src/auto-build/transformed.ptl
+index f6bdd8d..6fa1cb8 100644
+--- a/packages/font-glyphs/src/auto-build/transformed.ptl
++++ b/packages/font-glyphs/src/auto-build/transformed.ptl
+@@ -160,6 +160,17 @@ glyph-block Autobuild-Transformed : begin
+ 
+ 	createItalicSuperscripts "italsup" null JobsData.ItalicSuperscript
+ 
++	# The characters of a hash in a Nix store path, at half the font's weight
++	define NixHashChars {
++		'zero.lnum' 'one.lnum' 'two.lnum' 'three.lnum' 'four.lnum'
++		'five.lnum' 'six.lnum' 'seven.lnum' 'eight.lnum' 'nine.lnum'
++		'a' 'b' 'c' 'd' 'f' 'g' 'h' 'i' 'j' 'k' 'l' 'm' 'n' 'p' 'q' 'r' 's' 'v' 'w' 'x' 'y' 'z'
++	}
++	define nixHashFont : Fork NixHashChars : para.createFork : lambda [argv]
++		set argv.shape.weight : argv.shape.weight / 2
++	foreach gn [items-of NixHashChars] : create-glyph "\(gn)/nixHash" : glyph-proc
++		include [nixHashFont.queryByName gn] AS_BASE ALSO_METRICS
++
+ 	# Subscripts
+ 	define [createSubscripts prefix gr _records] : begin
+ 		local {records relSets targetNameMap} : extendRelatedGlyphs prefix _records
+diff --git a/packages/font-otl/src/gsub-ligation.ptl b/packages/font-otl/src/gsub-ligation.ptl
+index c6b4d1a..2c23131 100644
+--- a/packages/font-otl/src/gsub-ligation.ptl
++++ b/packages/font-otl/src/gsub-ligation.ptl
+@@ -112,6 +112,25 @@ define [buildLigationsImpl gsub para $LigGroup$] : begin
+ 
+ 	define regexLookAround [less.concat hyphen equal exclam greater anyBar]
+ 
++	LigGroup "nix-store" : if [hasLG 'nix-store'] : begin
++		# Nix's base-32 digits: no e, o, t or u, which keeps most swear words out of store paths
++		define digit {
++			'zero.lnum' 'one.lnum' 'two.lnum' 'three.lnum' 'four.lnum'
++			'five.lnum' 'six.lnum' 'seven.lnum' 'eight.lnum' 'nine.lnum'
++			'a' 'b' 'c' 'd' 'f' 'g' 'h' 'i' 'j' 'k' 'l' 'm' 'n' 'p' 'q' 'r' 's' 'v' 'w' 'x' 'y' 'z'
++		}
++		define faded : digit.map : lambda [x] "\(x)/nixHash"
++
++		define prefix : {'slash' 'n' 'i' 'x' 'slash' 's' 't' 'o' 'r' 'e' 'slash'}.map : lambda [x] : {x} ~> look-around
++		define rest   : {}.concat [[new Array 31].fill : digit ~> look-around] {({'hyphen'} ~> look-around)}
++		CreateLigationLookup : list
++			# The first digit fades if a whole hash follows `/nix/store/`
++			chain-rule.apply null : {}.concat prefix {(digit ~> faded)} rest
++			# Each one after it fades because the one before it did, up to the hyphen, which isn't a digit
++			chain-rule
++				faded ~> look-around
++				digit ~> faded
++
+ 	LigGroup "Bracket-star" : if [hasLG 'brst'] : begin
+ 		CreateLigationLookup : list
+ 			chain-rule # (*
+diff --git a/params/ligation-set.toml b/params/ligation-set.toml
+index 9a0398f..a7f0c46 100644
+--- a/params/ligation-set.toml
++++ b/params/ligation-set.toml
+@@ -316,6 +316,10 @@ desc = 'Enable ligation for `[|` and `|]`'
+ samples = ["www"]
+ desc = 'Join the three letters of `www` into one zigzag'
+ 
++[simple.nix-store]
++samples = ["/nix/store/cyzga39408hs6pj4aipdhhrc0s9bd4fa-source"]
++desc = 'Fade the hash in a Nix store path'
++
+ [simple.markdown-checkboxes]
+ samples = ["- [ ]", "- [x]", "- [X]"]
+ desc = 'Enable ligation for Markdown checkboxes like `- [ ]` and `- [x]`'
