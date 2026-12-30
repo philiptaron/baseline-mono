@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `++` is joined, not only `+++` and longer.
+- `- [ ]` and `- [x]` in Markdown lists are drawn as checkboxes.
 
 ## 1.0.0 (2026-12-26)
 
