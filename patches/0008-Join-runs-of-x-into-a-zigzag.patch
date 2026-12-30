@@ -1,0 +1,89 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Wed, 30 Dec 2026 10:51:32 -0800
+Subject: [PATCH] Join runs of x into a zigzag
+
+---
+ packages/font-glyphs/src/letter/latin/x.ptl | 24 +++++++++++++++++++++
+ packages/font-otl/src/gsub-ligation.ptl     | 17 +++++++++++++++
+ params/ligation-set.toml                    |  4 ++++
+ 3 files changed, 45 insertions(+)
+
+diff --git a/packages/font-glyphs/src/letter/latin/x.ptl b/packages/font-glyphs/src/letter/latin/x.ptl
+index d3cefff..7dea1e7 100644
+--- a/packages/font-glyphs/src/letter/latin/x.ptl
++++ b/packages/font-glyphs/src/letter/latin/x.ptl
+@@ -268,6 +268,30 @@ glyph-block Letter-Latin-X : begin
+ 					refSw   -- subDf.mvs
+ 					maskOut -- [intersection [MaskBelow : [mix bottom XH 0.5] - subDf.mvs / 2] [MaskLeft : subDf.rightSB + sideJut + tinyGap]]
+ 
++	# The letters of a joined xxx. The zigzag turns every half letter, as the one of www does, which keeps
++	# each X narrow. So every letter has an X in its middle, and shares another with the letter next to it.
++	define [ZigzagShape df top fJoinLeft fJoinRight] : glyph-proc
++		local sw : AdviceStroke 3.25
++		define [XAt x] : union
++			ExtLineCenter (x - df.width / 4) 0 (x + df.width / 4) top sw 1
++			ExtLineCenter (x + df.width / 4) 0 (x - df.width / 4) top sw 1
++		include : intersection
++			Rect top 0 (-0.075 * df.width) (1.075 * df.width)
++			union
++				XAt (df.width / 2)
++				if fJoinLeft  [XAt 0]        [glyph-proc]
++				if fJoinRight [XAt df.width] [glyph-proc]
++
++	foreach { suffix fJoinLeft fJoinRight } [items-of {{'zigzagLeft' false true} {'zigzagMiddle' true true} {'zigzagRight' true false}}] : do
++		create-glyph "X/\(suffix)" : glyph-proc
++			local df : include : DivFrame 1 2
++			include : df.markSet.capital
++			include : ZigzagShape df CAP fJoinLeft fJoinRight
++		create-glyph "x/\(suffix)" : glyph-proc
++			local df : include : DivFrame 1 2
++			include : df.markSet.e
++			include : ZigzagShape df XH fJoinLeft fJoinRight
++
+ 	select-variant 'X' 'X'
+ 	link-reduced-variant 'X/sansSerif' 'X' MathSansSerif
+ 	select-variant 'smcpX' (shapeFrom -- 'x') (follow -- 'X')
+diff --git a/packages/font-otl/src/gsub-ligation.ptl b/packages/font-otl/src/gsub-ligation.ptl
+index c6b4d1a..536c7fa 100644
+--- a/packages/font-otl/src/gsub-ligation.ptl
++++ b/packages/font-otl/src/gsub-ligation.ptl
+@@ -202,6 +202,23 @@ define [buildLigationsImpl gsub para $LigGroup$] : begin
+ 			chain-rule C skipR opcTo
+ 			chain-rule C opcTo
+ 
++	LigGroup "xxx" : if [hasLG 'xxx'] : foreach x [items-of {'x' 'X'}] : begin
++		define left   {"\(x)/zigzagLeft"}
++		define middle {"\(x)/zigzagMiddle"}
++		define right  {"\(x)/zigzagRight"}
++		CreateLigationLookup : list
++			chain-rule # Going on, with another after this one
++				[left.concat middle] ~> look-around
++				{x} ~> middle
++				{x} ~> look-around
++			chain-rule # The last
++				[left.concat middle] ~> look-around
++				{x} ~> right
++			chain-rule # The first of three or more. This rule is last, or it would match the second one too.
++				{x} ~> left
++				{x} ~> look-around
++				{x} ~> look-around
++
+ 	LigGroup "slash-asterisk" : if [hasLG 'slash-asterisk'] : begin
+ 		CreateLigationLookup : list
+ 			chain-rule # /*
+diff --git a/params/ligation-set.toml b/params/ligation-set.toml
+index 9a0398f..42a234b 100644
+--- a/params/ligation-set.toml
++++ b/params/ligation-set.toml
+@@ -187,6 +187,10 @@ desc = 'Move connecting dotty punctuations closer, like for `::`, `:::` and `...
+ samples = ["||", "|||"]
+ desc = 'Move consecutive bars closer, like for `||`, `|||` and `//`'
+ 
++[simple.xxx]
++samples = ["xxx", "XXX"]
++desc = 'Join three or more `x` or `X` into a zigzag'
++
+ ### Operator Centering
+ 
+ [simple.center-ops]
