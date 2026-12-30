@@ -10,6 +10,7 @@
 - Three or more `x` or `X` in a row join into a zigzag, as in `XXX`. It has more turns than there are letters.
 - The `@@` in diffs is joined by a line along the bottom, which runs on past it as a tail.
 - The hash in a Nix store path, such as `/nix/store/cyzga394…-source`, is drawn at half the weight.
+- `rm -rf` has hazard stripes under it.
 
 ## 1.0.0 (2026-12-26)
 
