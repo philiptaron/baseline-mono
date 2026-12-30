@@ -4,6 +4,7 @@
 
 - `++` is joined, not only `+++` and longer.
 - `- [ ]` and `- [x]` in Markdown lists are drawn as checkboxes.
+- The dots of the colon in `://` lean with the slashes.
 
 ## 1.0.0 (2026-12-26)
 
