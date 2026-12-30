@@ -6,7 +6,7 @@ My monospace font, built from [Iosevka](https://github.com/be5invis/Iosevka) wit
 <p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="specimen/dark.svg">
-  <img src="specimen/light.svg" width="838" alt="Baseline Mono and Baseline Mono Text: their own @, w, W, www, fractions and Bluetooth rune, then the alphabet, digits, punctuation and ligatures in regular, bold and oblique">
+  <img src="specimen/light.svg" width="838" alt="Baseline Mono and Baseline Mono Text: their own @, w, W, www, fractions and Bluetooth rune, then the alphabet, digits, punctuation and ligatures in regular, bold and oblique, then more ligatures in a shell script, a merge conflict and a checklist">
 </picture>
 </p>
 
