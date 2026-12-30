@@ -1,0 +1,68 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Wed, 30 Dec 2026 10:24:38 -0800
+Subject: [PATCH] Draw the #! that starts a script bold and close together
+
+---
+ packages/font-glyphs/src/auto-build/transformed.ptl |  7 +++++++
+ packages/font-otl/src/gsub-ligation.ptl             | 13 +++++++++++++
+ params/ligation-set.toml                            |  4 ++++
+ 3 files changed, 24 insertions(+)
+
+diff --git a/packages/font-glyphs/src/auto-build/transformed.ptl b/packages/font-glyphs/src/auto-build/transformed.ptl
+index f6bdd8d..6bd0d29 100644
+--- a/packages/font-glyphs/src/auto-build/transformed.ptl
++++ b/packages/font-glyphs/src/auto-build/transformed.ptl
+@@ -179,6 +179,13 @@ glyph-block Autobuild-Transformed : begin
+ 	createSubscripts 'sub' null JobsData.Subscript
+ 	createSubscripts 'denominator' DenominatorForm JobsData.Denominator
+ 
++	# The `#!` of a script: bolder than the text around it, with its two characters closer together
++	define shebangFont : Fork {'numberSign' 'exclam'} : para.createFork : lambda [argv]
++		set argv.shape.weight : Math.min 900 (argv.shape.weight + 200)
++	foreach { gn shift } [items-of {{'numberSign' 0.04} {'exclam' (-0.2)}}] : create-glyph "\(gn)/shebang" : glyph-proc
++		include [shebangFont.queryByName gn] AS_BASE ALSO_METRICS
++		include : Translate (shift * Width) 0
++
+ 	# Medieval above marks
+ 	define [createMedievalCombs defaultLow defaultHigh _records] : begin
+ 		local { records relSets targetNameMap } : extendRelatedGlyphs 'medievalAbove' _records
+diff --git a/packages/font-otl/src/gsub-ligation.ptl b/packages/font-otl/src/gsub-ligation.ptl
+index c6b4d1a..ad484e8 100644
+--- a/packages/font-otl/src/gsub-ligation.ptl
++++ b/packages/font-otl/src/gsub-ligation.ptl
+@@ -942,6 +942,19 @@ define [buildLigationsImpl gsub para $LigGroup$] : begin
+ 				greaterAndEquiv       ~> [just 'greater.lig2']
+ 				equal                 ~> {'eq.at-gteq.lig2'}
+ 
++	# #!/bin/sh
++	LigGroup "shebang" : if [hasLG 'shebang'] : begin
++		CreateLigationLookup : list
++			chain-rule
++				{'numberSign'} ~> {'numberSign/shebang'}
++				{'exclam'}     ~> {'exclam/shebang'}
++				slash          ~> look-around
++			chain-rule
++				{'numberSign'} ~> {'numberSign/shebang'}
++				{'exclam'}     ~> {'exclam/shebang'}
++				{'space'}      ~> look-around
++				slash          ~> look-around
++
+ 	# <>
+ 	LigGroup "less-greater" : begin
+ 		CreateLigationLookup : list
+diff --git a/params/ligation-set.toml b/params/ligation-set.toml
+index 9a0398f..0e5abde 100644
+--- a/params/ligation-set.toml
++++ b/params/ligation-set.toml
+@@ -280,6 +280,10 @@ desc = 'Make 2 or more contiguous hash signs (number signs) (like `##`, `###` an
+ samples = ["###", "####"]
+ desc = 'Make 3 or more contiguous hash signs (number signs) (like `##` and `###`) connected'
+ 
++[simple.shebang]
++samples = ["#!/", "#! /"]
++desc = 'Draw the `#!` that starts a script bold and close together'
++
+ ### Miscellaneous
+ 
+ [simple.logic]
