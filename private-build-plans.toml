@@ -137,7 +137,7 @@ zero = "dotted"
 
 # Naming a ligation set replaces the default one, so inherit that.
 [buildPlans.IosevkaBaseline.ligations]
-enables = ["www", "plus-plus", "markdown-checkboxes"]
+enables = ["www", "plus-plus", "markdown-checkboxes", "url"]
 inherits = "default-calt"
 
 [buildPlans.IosevkaBaseline.metricOverride]
@@ -179,7 +179,7 @@ menu = 5
 shape = 600
 
 [buildPlans.IosevkaBaselineText.ligations]
-enables = ["www", "plus-plus", "markdown-checkboxes"]
+enables = ["www", "plus-plus", "markdown-checkboxes", "url"]
 inherits = "default-calt"
 
 # Plans can't inherit these. What differs is ascender, cap, leading, sb and xHeight.

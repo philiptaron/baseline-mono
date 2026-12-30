@@ -1,0 +1,65 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Wed, 30 Dec 2026 10:13:36 -0800
+Subject: [PATCH] Lean the colon of :// with its slashes
+
+---
+ .../src/symbol/punctuation/ligation-variants.ptl       | 10 ++++++++++
+ packages/font-otl/src/gsub-ligation.ptl                |  7 +++++++
+ params/ligation-set.toml                               |  4 ++++
+ 3 files changed, 21 insertions(+)
+
+diff --git a/packages/font-glyphs/src/symbol/punctuation/ligation-variants.ptl b/packages/font-glyphs/src/symbol/punctuation/ligation-variants.ptl
+index 6672eb4..8dc37e4 100644
+--- a/packages/font-glyphs/src/symbol/punctuation/ligation-variants.ptl
++++ b/packages/font-glyphs/src/symbol/punctuation/ligation-variants.ptl
+@@ -25,6 +25,16 @@ glyph-block Symbol-Punctuation-Ligation-Variants : begin
+ 		* "backslash"
+ 		* "question"
+ 
++	# The colon of a URL. The first of two slashes moves right, toward the second, and the colon follows it.
++	# It goes further than the slash does, since a gap next to a dot looks wider than one between slashes.
++	# Its dots move apart to lean with them.
++	if [glyph-is-needed 'colon'] : create-glyph 'colon/url' : glyph-proc
++		local slope : (RightSB - SB - Stroke) / (ParenTop - ParenBot)
++		local lean : slope * (XH / 2 - PeriodRadius)
++		local kern : 1.75 * [Math.max 0 : Width / 2 - (XH - PeriodSize) / 2]
++		include : with-transform [Translate (kern + lean) 0] : intersection [refer-glyph 'colon'] [MaskAbove (XH / 2)]
++		include : with-transform [Translate (kern - lean) 0] : intersection [refer-glyph 'colon'] [MaskBelow (XH / 2)]
++
+ 	define deltas : object
+ 		"dRight"       1.0
+ 		"dRightHalf"   0.5
+diff --git a/packages/font-otl/src/gsub-ligation.ptl b/packages/font-otl/src/gsub-ligation.ptl
+index c6b4d1a..6cb7b95 100644
+--- a/packages/font-otl/src/gsub-ligation.ptl
++++ b/packages/font-otl/src/gsub-ligation.ptl
+@@ -225,6 +225,13 @@ define [buildLigationsImpl gsub para $LigGroup$] : begin
+ 				{'asterisk/sMid/ligComment'} ~> look-around
+ 				{'asterisk' 'asterisk/slashBot'}  ~> [just 'asterisk/sMid/ligComment']
+ 
++	LigGroup "url" : if [hasLG 'url'] : begin
++		CreateLigationLookup : list
++			chain-rule
++				{'colon'} ~> {'colon/url'}
++				slash     ~> look-around
++				slash     ~> look-around
++
+ 	LigGroup "Kern Dotty" : if [hasLG 'kern-dotty'] : begin
+ 		define dottyPunctuationSets : list
+ 			list { "period" "period/mid" } { "colon" "colon/mid" "question" "exclam" }
+diff --git a/params/ligation-set.toml b/params/ligation-set.toml
+index 9a0398f..5610466 100644
+--- a/params/ligation-set.toml
++++ b/params/ligation-set.toml
+@@ -167,6 +167,10 @@ samples = ["</", "/>", "</>"]
+ sampleRank = 2
+ desc = 'Enable ligation for `</`, `/>` and `</>`'
+ 
++[simple.url]
++samples = ["://"]
++desc = 'Lean the colon of `://` with the slashes'
++
+ ### Comment symbols
+ 
+ [simple.brst]
